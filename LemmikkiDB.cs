@@ -1,5 +1,8 @@
+namespace LemmikkiTietokanta;
+
 using System.Data;
 using Microsoft.Data.Sqlite;
+public record OmistajaJaLemmikki (string oNimi, string puhelinnumero, string lNimi, string laji);
 
 public class LemmikkiDB
 {
@@ -13,7 +16,6 @@ public class LemmikkiDB
             connection.Open();
 
             //Luodaan taulut, jos niitä ei vielä ole
-            //Yksinkertainen tietokanta, jossa on yksi taulu
 
             //Taulu Omistajia sarakkeet id, nimi, puhelin
             var commandForOwnerTableCreation = connection.CreateCommand();
@@ -24,10 +26,10 @@ public class LemmikkiDB
             var commandForPetTableCreation = connection.CreateCommand();
             commandForPetTableCreation.CommandText = "CREATE TABLE IF NOT EXISTS Lemmikit (id INTEGER PRIMARY KEY, nimi TEXT, laji TEXT, omistajan_id INTEGER)";
             commandForPetTableCreation.ExecuteNonQuery();
-        }   
+        }
     }
 
-    public void LisaaOmistajaLemmikki(string oNimi, string puhelinnumero, string lNimi, string laji)
+    public void LisaaOmistaja(string oNimi, string puhelinnumero)
     {
         using (var connection = new SqliteConnection(_connectionString))
         {
@@ -54,14 +56,60 @@ public class LemmikkiDB
             // get the id of the newly inserted owner. this part was causing me issues.
             var commandForGetId = connection.CreateCommand();
             commandForGetId.CommandText = "SELECT last_insert_rowid()";
-            long ownerId = (long)(commandForGetId.ExecuteScalar()!);
+            long ownerId = (long)(commandForGetId.ExecuteScalar()!);  
+        }
+    }
 
-            var commandForInsertPet = connection.CreateCommand();
-            commandForInsertPet.CommandText = "INSERT INTO Lemmikit (nimi, laji, omistajan_id) VALUES (@Nimi, @Laji, @OwnerId)";
-            commandForInsertPet.Parameters.AddWithValue("Nimi", lNimi);
-            commandForInsertPet.Parameters.AddWithValue("Laji", laji);
-            commandForInsertPet.Parameters.AddWithValue("@OwnerId", ownerId);
-            commandForInsertPet.ExecuteNonQuery();
+    public void LisaaLemmikki(string lNimi, string laji, string oNimi)
+    {
+        using (var connection = new SqliteConnection(_connectionString))
+        {
+            connection.Open();
+
+            var getOwnerIdCommand = connection.CreateCommand();
+            getOwnerIdCommand.CommandText = "SELECT id FROM Omistajat WHERE nimi = $OmistajanNimi";
+            getOwnerIdCommand.Parameters.AddWithValue("OmistajanNimi", oNimi);
+
+            var result = getOwnerIdCommand.ExecuteScalar();
+            int ownerId = Convert.ToInt32(result);
+
+            using (var transaction = connection.BeginTransaction())
+            {
+                var insertPetCommand = connection.CreateCommand();
+                insertPetCommand.CommandText = "INSERT INTO Lemmikit (nimi, laji, omistajan_id) VALUES ($Nimi, $Laji, $Omistajan_id)";
+                insertPetCommand.Parameters.AddWithValue("Nimi", lNimi);
+                insertPetCommand.Parameters.AddWithValue("Laji", laji);
+                insertPetCommand.Parameters.AddWithValue("Omistajan_id", ownerId);
+                insertPetCommand.ExecuteNonQuery();
+
+                transaction.Commit();
+            }
+        }
+        
+    }
+    
+    public List<OmistajaJaLemmikki> GetOmistajaJaLemmikki()
+    {
+        using (var connection = new SqliteConnection(_connectionString))
+        {
+            connection.Open();
+
+            var selectOwnersCmd = connection.CreateCommand();
+            selectOwnersCmd.CommandText = @"
+            SELECT Omistajat.nimi, Omistajat.puhelinnumero, Lemmikit.nimi, Lemmikit.laji
+            FROM Omistajat
+            JOIN Lemmikit ON Lemmikit.omistajan_id = Omistajat.id";
+
+            using (var reader = selectOwnersCmd.ExecuteReader())
+            {
+                List<OmistajaJaLemmikki> omistajaJaLemmikkit = new List<OmistajaJaLemmikki>();
+
+                while (reader.Read())
+                {
+                    omistajaJaLemmikkit.Add(new OmistajaJaLemmikki(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3)));
+                }
+                return omistajaJaLemmikkit;
+            }
         }
     }
 

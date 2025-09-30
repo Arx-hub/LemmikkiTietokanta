@@ -10,7 +10,7 @@ class Program
 
         while (true)
         {
-            Console.WriteLine("Haluatko rekisteröidä uusi omistaja (R), päivittää puhelinnumeroa (P), etsiä lemmikin omistajan puhelinnumeroa (E) vai poistua (X)?");
+            Console.WriteLine("Haluatko rekisteröidä uusi omistaja (R), lisätä lemmikki (L), tulostaa kaikki omistajan tiedot ja lemmikkitiedot (T), päivittää puhelinnumeroa (P), etsiä lemmikin omistajan puhelinnumeroa (E) vai poistua (X)?");
             string? valinta = Console.ReadLine();
 
             switch (valinta)
@@ -20,20 +20,34 @@ class Program
                     string? nimi1 = Console.ReadLine();
                     Console.WriteLine("Anna puhelinnumero:");
                     string? puhelinnumero1 = Console.ReadLine();
+                    lemmikkiDB.LisaaOmistaja(nimi1, puhelinnumero1);
+                    break;
+
+                case "L":
                     Console.WriteLine("Anna lemmikin nimi:");
                     string? nimi2 = Console.ReadLine();
                     Console.WriteLine("Anna lemmikin laji:");
                     string? laji = Console.ReadLine();
-                    lemmikkiDB.LisaaOmistajaLemmikki(nimi1, puhelinnumero1, nimi2, laji);
+                    Console.WriteLine("Anna omistajan nimi:");
+                    string? nimi3 = Console.ReadLine();
+                    lemmikkiDB.LisaaLemmikki(nimi2, laji, nimi3);
+                    break;
+                
+                case "T":
+                    List<OmistajaJaLemmikki> kaikkiTiedot = lemmikkiDB.GetOmistajaJaLemmikki();
+                    foreach (OmistajaJaLemmikki petsowners in kaikkiTiedot)
+                    {
+                        Console.WriteLine($"{petsowners.oNimi}, {petsowners.puhelinnumero}, {petsowners.lNimi}, {petsowners.laji}");
+                    }
                     break;
 
                 case "P":
                     //Päivitä omistajan puhelinnumero
                     Console.WriteLine("Anna omistajan nimi:");
-                    string? nimi3 = Console.ReadLine();
+                    string? nimi4 = Console.ReadLine();
                     Console.WriteLine("Anna puhelinnumero:");
                     string? puhelinnumero2 = Console.ReadLine();
-                    lemmikkiDB.PaivitaPuhelinnumero(nimi3, puhelinnumero2);
+                    lemmikkiDB.PaivitaPuhelinnumero(nimi4, puhelinnumero2);
                     break;
 
                 case "E":
@@ -48,7 +62,7 @@ class Program
                     return;
 
                 default:
-                    Console.WriteLine("Väärä valinta, Anna R, P, E tai X.");
+                    Console.WriteLine("Väärä valinta. Anna R, L, T, P, E tai X.");
                     break;
             }
         }
